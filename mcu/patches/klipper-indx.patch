@@ -45,17 +45,18 @@ diff -ruN a/Makefile b/Makefile
 @@ -78,9 +88,13 @@
  $(OUT)%.o.ctr: $(OUT)%.o
  	$(Q)$(OBJCOPY) -j '.compile_time_request' -O binary $^ $@
- 
+
 -$(OUT)compile_time_request.o: $(patsubst %.c, $(OUT)src/%.o.ctr,$(src-y)) ./scripts/buildcommands.py
 +ctrs-y = \
-+    $(filter %.o.ctr,$(patsubst %.c, $(OUT)src/%.o.ctr,$(src-y))) \
-+    $(filter %.o.ctr,$(patsubst %.c++, $(OUT)src/%.o.ctr,$(src-y)))
++    $(patsubst %.c, $(OUT)src/%.o.ctr,$(filter %.c,$(src-y))) \
++    $(patsubst %.c++, $(OUT)src/%.o.ctr,$(filter %.c++,$(src-y)))
 +
 +$(OUT)compile_time_request.o: $(ctrs-y) ./scripts/buildcommands.py
  	@echo "  Building $@"
 -	$(Q)cat $(patsubst %.c, $(OUT)src/%.o.ctr,$(src-y)) | tr -s '\0' '\n' > $(OUT)compile_time_request.txt
 +	$(Q)cat $(ctrs-y) | tr -s '\0' '\n' > $(OUT)compile_time_request.txt
- 	$(Q)$(PYTHON) ./scripts/buildcommands.py -d $(OUT)klipper.dict -t "$(CC);$(AS);$(LD);$(OBJCOPY);$(OBJDUMP);$(STRIP)" $(OUT)compile_time_request.txt $(OUT)compile_time_request.c
+ 	$(Q)$(PYTHON) lib/kconfiglib/savedefconfig.py --kconfig src/Kconfig --out $(OUT)defconfig
+ 	$(Q)$(PYTHON) ./scripts/buildcommands.py -d $(OUT)klipper.dict -k $(OUT)defconfig -t "$(CC);$(AS);$(LD);$(OBJCOPY);$(OBJDUMP);$(STRIP)" $(OUT)compile_time_request.txt $(OUT)compile_time_request.c
  	$(Q)$(CC) $(CFLAGS) -c $(OUT)compile_time_request.c -o $@
  
 diff -ruN a/scripts/flash_usb.py b/scripts/flash_usb.py
